@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JewelBook — Jewellery Workshop Ledger</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --ink: #171923;
+      --muted: #5a6275;
+      --line: #dce1ec;
+      --accent: #9a6b00;
+      --accent-soft: #fff6df;
+      --danger: #b91c1c;
+      --ok: #15803d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 14px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px;
+      margin-bottom: 14px;
+    }
+    .brand { font-weight: 800; font-size: 20px; color: var(--accent); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px;
+      margin-bottom: 14px;
+    }
+    h2, h3 { margin: 0 0 10px; }
+    input, select, textarea, button {
+      font: inherit; border-radius: 10px; border: 1px solid var(--line); padding: 9px 11px;
+    }
+    input, select, textarea { background: #fff; color: var(--ink); width: 100%; }
+    button {
+      background: var(--accent); color: #fff; border: none; font-weight: 600; cursor: pointer;
+    }
+    button.secondary { background: #eef1f7; color: var(--ink); border: 1px solid var(--line); }
+    button.danger { background: var(--danger); }
+    button.ok { background: var(--ok); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .pill {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .err { color: var(--danger); font-weight: 600; margin-top: 8px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .checkline { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 8px 0; }
+    .checkline input { width: auto; margin-top: 3px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 8px; text-align: left; }
+    pre {
+      background: #f4f6fa; padding: 10px; border-radius: 10px; overflow-x: auto; font-size: 12px;
+    }
+    .hidden { display: none; }
+    .link-btn {
+      background: none; border: none; color: #0b57d0; text-decoration: underline; padding: 0; font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <div class="brand">JewelBook</div>
+        <div class="muted" id="subtitle">Workshop Ledger &amp; Vepari Hisaab</div>
+      </div>
+      <div class="row">
+        <select id="langSelect" aria-label="Language" style="width:auto">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी</option>
+          <option value="bn">বাংলা</option>
+          <option value="gu">ગુજરાતી</option>
+          <option value="mr">मराठी</option>
+          <option value="ta">தமிழ்</option>
+          <option value="ml">മലയാളം</option>
+        </select>
+        <button id="adminNavBtn" class="secondary hidden" type="button">Admin Panel</button>
+        <button id="ledgerNavBtn" class="secondary hidden" type="button">Ledger</button>
+        <button id="deleteAccBtn" class="danger hidden" type="button">Delete Account</button>
+        <button id="logoutBtn" class="secondary hidden" type="button">Logout</button>
+      </div>
+    </div>
+
+    <!-- AUTH CARD -->
+    <div id="authCard" class="card" style="max-width:460px;margin:18px auto;">
+      <div class="tabs">
+        <button id="tabLogin" type="button">Login</button>
+        <button id="tabSignup" class="secondary" type="button">Sign Up</button>
+      </div>
+      <h2 id="authTitle">Login</h2>
+      <div class="grid2" style="grid-template-columns:1fr;">
+        <div id="nameRow" class="hidden">
+          <label class="muted">Name / Workshop</label>
+          <input id="nameInput" type="text" placeholder="e.g. Sharma Jewellers" />
+        </div>
+        <div>
+          <label class="muted">Email</label>
+          <input id="emailInput" type="email" placeholder="owner@example.com" />
+        </div>
+        <div>
+          <label class="muted">Password</label>
+          <input id="passInput" type="password" placeholder="Minimum 6 characters" />
+        </div>
+      </div>
+
+      <div id="consentBox" class="hidden">
+        <label class="checkline">
+          <input id="age18Check" type="checkbox" />
+          <span>I confirm that I am 18+ years old.</span>
+        </label>
+        <label class="checkline">
+          <input id="termsCheck" type="checkbox" />
+          <span>
+            I agree to the
+            <button id="openTermsBtn" class="link-btn" type="button">Terms &amp; Conditions and Privacy Policy</button>.
+          </span>
+        </label>
+      </div>
+
+      <div style="margin-top:12px;">
+        <button id="authSubmitBtn" type="button" style="width:100%;">Continue</button>
+      </div>
+      <div id="authError" class="err"></div>
+
+      <div id="termsBox" class="card hidden" style="margin-top:12px;background:#fafbfe;">
+        <h3>Terms &amp; Privacy Policy</h3>
+        <p class="muted">
+          JewelBook is for jewellery manufacturing ledger tracking (Casting, Filing, Polish, Setting, bhuka, touch, and Vepari costing).
+          Users can delete their account and data from the app. Admins may block accounts violating rules.
+        </p>
+        <button id="closeTermsBtn" class="secondary" type="button">Close</button>
+      </div>
+    </div>
+
+    <!-- LEDGER VIEW -->
+    <div id="ledgerView" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <h2 id="lblLedgerTitle">Vepari Ledger</h2>
+            <div class="muted" id="userBadge"></div>
+          </div>
+          <span class="pill" id="cloudStatus">Cloud Ready</span>
+        </div>
+
+        <div class="grid2" style="margin-top:12px;">
+          <div>
+            <label class="muted" id="lblVepari">Vepari Name</label>
+            <input id="vepariName" type="text" placeholder="e.g. Ramesh Vepari" />
+          </div>
+          <div>
+            <label class="muted" id="lblStage">Stage</label>
+            <select id="stageSelect">
+              <option value="Casting">Casting</option>
+              <option value="Filing">Filing</option>
+              <option value="Polish">Polish</option>
+              <option value="Setting">Setting</option>
+              <option value="Custom">Custom</option>
+            </select>
+          </div>
+          <div>
+            <label class="muted" id="lblItem">Item (e.g. v.t, butti, MS, baby tops)</label>
+            <input id="itemInput" type="text" placeholder="100vt / butti" />
+          </div>
+          <div>
+            <label class="muted" id="lblGold">Gold Issued (g)</label>
+            <input id="goldInput" type="number" step="0.001" value="200" />
+          </div>
+          <div>
+            <label class="muted" id="lblItemsWt">Finished Items (g)</label>
+            <input id="itemsWtInput" type="number" step="0.001" value="80" />
+          </div>
+          <div>
+            <label class="muted" id="lblBhuka">Bhuka / Scrap Return (g)</label>
+            <input id="bhukaInput" type="number" step="0.001" value="119.200" />
+          </div>
+          <div>
+            <label class="muted" id="lblTouch">Touch / Fine %</label>
+            <input id="touchInput" type="number" step="0.01" value="91.6" />
+          </div>
+          <div>
+            <label class="muted" id="lblCost">Manual Labour / Cost</label>
+            <input id="costInput" type="number" step="0.01" value="0.80" />
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px;">
+          <button id="addEntryBtn" type="button">Add Entry &amp; Sync</button>
+          <button id="exportCsvBtn" class="secondary" type="button">Export CSV</button>
+        </div>
+        <div id="ledgerMsg" class="muted" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
+        <h3>Entries</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Vepari</th>
+                <th>Stage</th>
+                <th>Item</th>
+                <th>Gold</th>
+                <th>Items</th>
+                <th>Bhuka</th>
+                <th>Fine (g)</th>
+                <th>Cost</th>
+              </tr>
+            </thead>
+            <tbody id="entriesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN VIEW -->
+    <div id="adminView" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>Admin Panel — Users &amp; Workshop Data</h2>
+          <button id="refreshAdminBtn" class="secondary" type="button">Refresh</button>
+        </div>
+        <div id="adminContainer" class="muted">Loading...</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+      signOut, onAuthStateChanged, deleteUser
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, collection,
+      getDocs, query, orderBy, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCXbd1kZP8j9OXbV4SWMNNxUjbBWOkS-Hc",
+      authDomain: "kaaj-hisaab.firebaseapp.com",
+      projectId: "kaaj-hisaab",
+      storageBucket: "kaaj-hisaab.firebasestorage.app",
+      messagingSenderId: "215551606452",
+      appId: "1:215551606452:web:a293c90cb36a662d2821e1",
+      measurementId: "G-E925SB1VV2"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const I18N = {
+      en: { subtitle: "Workshop Ledger & Vepari Hisaab", ledgerTitle: "Vepari Ledger", add: "Add Entry & Sync" },
+      hi: { subtitle: "ज्वेलरी कारखाना खाता और व्यापारी हिसाब", ledgerTitle: "व्यापारी खाता", add: "एंट्री जोड़ें और सेव करें" },
+      bn: { subtitle: "জুয়েলারি ওয়ার্কশপ খাতা ও ব্যাপারী হিসাব", ledgerTitle: "ব্যাপারী খাতা", add: "এন্ট্রি যোগ করুন" },
+      gu: { subtitle: "જ્વેલરી કારખાના ખાતું અને વેપારી હિસાબ", ledgerTitle: "વેપારી ખાતું", add: "એન્ટ્રી ઉમેરો" },
+      mr: { subtitle: "ज्वेलरी वर्कशॉप खाते आणि व्यापारी हिशेब", ledgerTitle: "व्यापारी खाते", add: "नोंद जोडा" },
+      ta: { subtitle: "நகை பட்டறை கணக்கு & வியாபாரி விவரம்", ledgerTitle: "வியாபாரி கணக்கு", add: "பதிவு சேர்க்கவும்" },
+      ml: { subtitle: "ജ്വല്ലറി വർക്ക്‌ഷോപ്പ് കണക്കും വ്യാപാരി വിവരവും", ledgerTitle: "വ്യാപാരി കണക്ക്", add: "എൻട്രി ചേർക്കുക" }
+    };
+
+    let authMode = "login";
+    let currentUser = null;
+    let currentProfile = null;
+    let entries = [];
+
+    const $ = (id) => document.getElementById(id);
+
+    function applyLang(lang) {
+      const d = I18N[lang] || I18N.en;
+      $("subtitle").textContent = d.subtitle;
+      $("lblLedgerTitle").textContent = d.ledgerTitle;
+      $("addEntryBtn").textContent = d.add;
+    }
+
+    $("langSelect").addEventListener("change", (e) => applyLang(e.target.value));
+    applyLang("en");
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      $("authTitle").textContent = mode === "login" ? "Login" : "Sign Up";
+      $("nameRow").classList.toggle("hidden", mode === "login");
+      $("consentBox").classList.toggle("hidden", mode === "login");
+      $("tabLogin").className = mode === "login" ? "" : "secondary";
+      $("tabSignup").className = mode === "signup" ? "" : "secondary";
+      $("authError").textContent = "";
+    }
+
+    $("tabLogin").onclick = () => setAuthMode("login");
+    $("tabSignup").onclick = () => setAuthMode("signup");
+    $("openTermsBtn").onclick = () => $("termsBox").classList.remove("hidden");
+    $("closeTermsBtn").onclick = () => $("termsBox").classList.add("hidden");
+
+    $("authSubmitBtn").onclick = async () => {
+      $("authError").textContent = "";
+      const email = $("emailInput").value.trim();
+      const password = $("passInput").value;
+      try {
+        if (authMode === "signup") {
+          const name = $("nameInput").value.trim();
+          if (!name) throw new Error("Please enter your name / workshop.");
+          if (!$("age18Check").checked || !$("termsCheck").checked) {
+            throw new Error("18+ confirmation and Terms & Conditions are required.");
+          }
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          await setDoc(doc(db, "users", cred.user.uid), {
+            uid: cred.user.uid,
+            name,
+            email: email.toLowerCase(),
+            role: "user",
+            isBlocked: false,
+            age18Confirmed: true,
+            termsAccepted: true,
+            createdAt: serverTimestamp()
+          });
+        } else {
+          await signInWithEmailAndPassword(auth, email, password);
+        }
+      } catch (err) {
+        $("authError").textContent = err.message || "Authentication failed.";
+      }
+    };
+
+    $("logoutBtn").onclick = () => signOut(auth);
+
+    $("deleteAccBtn").onclick = async () => {
+      if (!auth.currentUser) return;
+      if (!confirm("Delete your JewelBook account and mark profile deleted?")) return;
+      const uid = auth.currentUser.uid;
+      await setDoc(doc(db, "users", uid), { deletedAt: serverTimestamp(), isBlocked: true }, { merge: true });
+      await deleteUser(auth.currentUser);
+    };
+
+    $("adminNavBtn").onclick = async () => {
+      $("ledgerView").classList.add("hidden");
+      $("adminView").classList.remove("hidden");
+      await loadAdminData();
+    };
+
+    $("ledgerNavBtn").onclick = () => {
+      $("adminView").classList.add("hidden");
+      $("ledgerView").classList.remove("hidden");
+    };
+
+    $("refreshAdminBtn").onclick = loadAdminData;
+
+    function renderEntries() {
+      const tbody = $("entriesBody");
+      tbody.innerHTML = "";
+      for (const e of entries) {
+        const fine = ((Number(e.bhuka || 0) * Number(e.touch || 0)) / 100).toFixed(3);
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${e.vepariName || ""}</td>
+          <td>${e.stage || ""}</td>
+          <td>${e.item || ""}</td>
+          <td>${e.gold || 0}</td>
+          <td>${e.itemsWt || 0}</td>
+          <td>${e.bhuka || 0}</td>
+          <td>${fine}</td>
+          <td>${e.cost || 0}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function loadUserEntries(uid) {
+      const snap = await getDocs(collection(db, "workshops", uid, "vepariLedgers"));
+      entries = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderEntries();
+    }
+
+    $("addEntryBtn").onclick = async () => {
+      if (!currentUser) return;
+      const payload = {
+        vepariName: $("vepariName").value.trim() || "Vepari",
+        stage: $("stageSelect").value,
+        item: $("itemInput").value.trim(),
+        gold: Number($("goldInput").value || 0),
+        itemsWt: Number($("itemsWtInput").value || 0),
+        bhuka: Number($("bhukaInput").value || 0),
+        touch: Number($("touchInput").value || 0),
+        cost: Number($("costInput").value || 0),
+        updatedAt: serverTimestamp()
+      };
+      const id = "entry_" + Date.now();
+      await setDoc(doc(db, "workshops", currentUser.uid, "vepariLedgers", id), payload);
+      entries.unshift({ id, ...payload });
+      renderEntries();
+      $("ledgerMsg").textContent = "Saved to Firebase Cloud.";
+    };
+
+    $("exportCsvBtn").onclick = () => {
+      const headers = ["vepariName", "stage", "item", "gold", "itemsWt", "bhuka", "touch", "cost"];
+      const rows = [headers.join(",")].concat(
+        entries.map((e) => headers.map((h) => JSON.stringify(e[h] ?? "")).join(","))
+      );
+      const blob = new Blob([rows.join("\n")], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "jewelbook-ledger.csv";
+      a.click();
+    };
+
+    async function loadAdminData() {
+      const container = $("adminContainer");
+      container.innerHTML = "Loading users & ledgers...";
+      try {
+        const usersSnap = await getDocs(query(collection(db, "users"), orderBy("createdAt", "desc")));
+        const users = usersSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        container.innerHTML = "";
+        for (const u of users) {
+          const ledSnap = await getDocs(collection(db, "workshops", u.uid || u.id, "vepariLedgers"));
+          const ledgers = ledSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          const div = document.createElement("div");
+          div.className = "card";
+          div.innerHTML = `
+            <div class="row" style="justify-content:space-between;">
+              <div>
+                <strong>${u.name || "User"}</strong> (${u.email || ""})<br/>
+                <span class="muted">Role: ${u.role || "user"} | Blocked: ${u.isBlocked ? "YES" : "NO"} | 18+: ${u.age18Confirmed ? "Yes" : "No"}</span>
+              </div>
+              ${u.role !== "admin" ? `<button type="button" data-uid="${u.uid || u.id}" data-blocked="${!!u.isBlocked}">${u.isBlocked ? "Unblock" : "Block"}</button>` : ""}
+            </div>
+            <pre>${JSON.stringify(ledgers, null, 2)}</pre>
+          `;
+          const btn = div.querySelector("button[data-uid]");
+          if (btn) {
+            btn.onclick = async () => {
+              const targetUid = btn.getAttribute("data-uid");
+              const nextBlocked = btn.getAttribute("data-blocked") !== "true";
+              await updateDoc(doc(db, "users", targetUid), { isBlocked: nextBlocked, updatedAt: serverTimestamp() });
+              await loadAdminData();
+            };
+          }
+          container.appendChild(div);
+        }
+      } catch (err) {
+        container.innerHTML = `<div class="err">${err.message}</div>`;
+      }
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      if (!user) {
+        currentProfile = null;
+        $("authCard").classList.remove("hidden");
+        $("ledgerView").classList.add("hidden");
+        $("adminView").classList.add("hidden");
+        $("logoutBtn").classList.add("hidden");
+        $("deleteAccBtn").classList.add("hidden");
+        $("adminNavBtn").classList.add("hidden");
+        $("ledgerNavBtn").classList.add("hidden");
+        return;
+      }
+
+      const snap = await getDoc(doc(db, "users", user.uid));
+      currentProfile = snap.exists() ? snap.data() : { role: "user", isBlocked: false };
+
+      if (currentProfile.isBlocked) {
+        await signOut(auth);
+        $("authError").textContent = "Your account is blocked by Admin.";
+        return;
+      }
+
+      $("authCard").classList.add("hidden");
+      $("ledgerView").classList.remove("hidden");
+      $("adminView").classList.add("hidden");
+      $("logoutBtn").classList.remove("hidden");
+      $("deleteAccBtn").classList.remove("hidden");
+      $("ledgerNavBtn").classList.remove("hidden");
+      $("userBadge").textContent = `${user.email} (${currentProfile.role || "user"})`;
+
+      if (currentProfile.role === "admin") {
+        $("adminNavBtn").classList.remove("hidden");
+      } else {
+        $("adminNavBt
