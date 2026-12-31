@@ -278,6 +278,7 @@
     let entries = [];
 
     const $ = (id) => document.getElementById(id);
+    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
     function applyLang(lang) {
       const d = I18N[lang] || I18N.en;
@@ -309,6 +310,7 @@
       const email = $("emailInput").value.trim();
       const password = $("passInput").value;
       try {
+        if (!email || !password) throw new Error("Please enter email and password.");
         if (authMode === "signup") {
           const name = $("nameInput").value.trim();
           if (!name) throw new Error("Please enter your name / workshop.");
@@ -340,8 +342,12 @@
       if (!auth.currentUser) return;
       if (!confirm("Delete your JewelBook account and mark profile deleted?")) return;
       const uid = auth.currentUser.uid;
-      await setDoc(doc(db, "users", uid), { deletedAt: serverTimestamp(), isBlocked: true }, { merge: true });
-      await deleteUser(auth.currentUser);
+      try {
+        await setDoc(doc(db, "users", uid), { deletedAt: serverTimestamp(), isBlocked: true }, { merge: true });
+        await deleteUser(auth.currentUser);
+      } catch (err) {
+        alert(err.message || "Re-login required before deleting account.");
+      }
     };
 
     $("adminNavBtn").onclick = async () => {
@@ -364,14 +370,14 @@
         const fine = ((Number(e.bhuka || 0) * Number(e.touch || 0)) / 100).toFixed(3);
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td>${e.vepariName || ""}</td>
-          <td>${e.stage || ""}</td>
-          <td>${e.item || ""}</td>
-          <td>${e.gold || 0}</td>
-          <td>${e.itemsWt || 0}</td>
-          <td>${e.bhuka || 0}</td>
-          <td>${fine}</td>
-          <td>${e.cost || 0}</td>
+          <td>${esc(e.vepariName)}</td>
+          <td>${esc(e.stage)}</td>
+          <td>${esc(e.item)}</td>
+          <td>${esc(e.gold ?? 0)}</td>
+          <td>${esc(e.itemsWt ?? 0)}</td>
+          <td>${esc(e.bhuka ?? 0)}</td>
+          <td>${esc(fine)}</td>
+          <td>${esc(e.cost ?? 0)}</td>
         `;
         tbody.appendChild(tr);
       }
@@ -430,12 +436,12 @@
           div.innerHTML = `
             <div class="row" style="justify-content:space-between;">
               <div>
-                <strong>${u.name || "User"}</strong> (${u.email || ""})<br/>
-                <span class="muted">Role: ${u.role || "user"} | Blocked: ${u.isBlocked ? "YES" : "NO"} | 18+: ${u.age18Confirmed ? "Yes" : "No"}</span>
+                <strong>${esc(u.name || "User")}</strong> (${esc(u.email || "")})<br/>
+                <span class="muted">Role: ${esc(u.role || "user")} | Blocked: ${u.isBlocked ? "YES" : "NO"} | 18+: ${u.age18Confirmed ? "Yes" : "No"}</span>
               </div>
-              ${u.role !== "admin" ? `<button type="button" data-uid="${u.uid || u.id}" data-blocked="${!!u.isBlocked}">${u.isBlocked ? "Unblock" : "Block"}</button>` : ""}
+              ${u.role !== "admin" ? `<button type="button" data-uid="${esc(u.uid || u.id)}" data-blocked="${!!u.isBlocked}">${u.isBlocked ? "Unblock" : "Block"}</button>` : ""}
             </div>
-            <pre>${JSON.stringify(ledgers, null, 2)}</pre>
+            <pre>${esc(JSON.stringify(ledgers, null, 2))}</pre>
           `;
           const btn = div.querySelector("button[data-uid]");
           if (btn) {
@@ -449,7 +455,7 @@
           container.appendChild(div);
         }
       } catch (err) {
-        container.innerHTML = `<div class="err">${err.message}</div>`;
+        container.innerHTML = `<div class="err">${esc(err.message)}</div>`;
       }
     }
 
@@ -467,24 +473,14 @@
         return;
       }
 
-      const snap = await getDoc(doc(db, "users", user.uid));
-      currentProfile = snap.exists() ? snap.data() : { role: "user", isBlocked: false };
+      try {
+        const snap = await getDoc(doc(db, "users", user.uid));
+        currentProfile = snap.exists() ? snap.data() : { role: "user", isBlocked: false };
+      } catch (err) {
+        currentProfile = { role: "user", isBlocked: false };
+        $("ledgerMsg").textContent = "Profile check warning: " + (err.message || "");
+      }
 
       if (currentProfile.isBlocked) {
         await signOut(auth);
-        $("authError").textContent = "Your account is blocked by Admin.";
-        return;
-      }
-
-      $("authCard").classList.add("hidden");
-      $("ledgerView").classList.remove("hidden");
-      $("adminView").classList.add("hidden");
-      $("logoutBtn").classList.remove("hidden");
-      $("deleteAccBtn").classList.remove("hidden");
-      $("ledgerNavBtn").classList.remove("hidden");
-      $("userBadge").textContent = `${user.email} (${currentProfile.role || "user"})`;
-
-      if (currentProfile.role === "admin") {
-        $("adminNavBtn").classList.remove("hidden");
-      } else {
-        $("adminNavBt
+        $("authEr
