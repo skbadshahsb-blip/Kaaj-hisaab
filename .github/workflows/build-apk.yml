@@ -31,6 +31,12 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: "20.0"
+
+      - name: Accept Android SDK licenses non-interactively
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
 
       - name: Add and sync Android platform
         run: |
